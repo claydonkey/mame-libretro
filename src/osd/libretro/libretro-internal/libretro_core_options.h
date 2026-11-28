@@ -990,7 +990,7 @@ extern "C" {
 		{
 			CORE_NAME "_vectrx2020_output",
 			"Vectrx2020 Display Output",
-			"What is connected to the Vectrx2020. Decides colour and blanking: RGB monitor = colours, a scope = monochrome; Scope + Z blanks moves, Scope XY jumps, Scope + Z intensity drives brightness levels on the Z DAC (PA6) (applies on next game load).",
+			"What is connected to the Vectrx2020. Decides colour and blanking: RGB monitor = colours, a scope = monochrome; Scope + Z blanks moves, Scope XY jumps, Scope + Z intensity drives brightness levels on the Z DAC (PA6). Changes apply while the game is running.",
 			"",
 			NULL,
 			"vector",

@@ -326,6 +326,16 @@ all: build
 
 build:
 	$(MAKE) $(BUILDFLAGS) $(PLATFLAGS) $(TARGETFLAGS)
+ifeq ($(platform),win)
+	$(MAKE) -f Makefile.libretro publish-vectrx2020-core
+endif
+
+# Shared framework resources are copied into WPF output by its existing wildcard.
+.PHONY: publish-vectrx2020-core
+publish-vectrx2020-core:
+	@test -f mamevectrx2020_libretro.dll || { echo "Build mamevectrx2020_libretro.dll first"; exit 1; }
+	mkdir -p ../../vectrx2020_Resources
+	cp -u mamevectrx2020_libretro.dll ../../vectrx2020_Resources/
 
 vs2019:
 	$(MAKE) $(BUILDFLAGS) $(PLATFLAGS) $(TARGETFLAGS) vs2019

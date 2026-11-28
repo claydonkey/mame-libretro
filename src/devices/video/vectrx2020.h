@@ -141,6 +141,7 @@ public:
 
 	// ---- Libretro core-option hooks (called from libretro.cpp) ----
 	void set_mirror(bool mirror);
+	void set_output_mode(const char* value);
 	void set_render_mode(bool bresenham);
 	void begin_settings_update();
 	void end_settings_update();

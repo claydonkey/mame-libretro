@@ -631,6 +631,25 @@ void vectrx2020_device::set_mirror(bool mirror)
 	vector_options::s_mirror = mirror;
 }
 
+void vectrx2020_device::set_output_mode(const char* value)
+{
+	if (!value)
+		return;
+	const std::string_view output(value);
+	if (output != "auto" && output != "rgb" && output != "z" && output != "xy" && output != "intensity")
+		return;
+	const auto mode = output == "rgb" ? mOUTPUT_RGB : output == "z" ? mOUTPUT_Z :
+		output == "xy" ? mOUTPUT_XY : output == "intensity" ? mOUTPUT_Z_INTENSITY : mOUTPUT_AUTO;
+	const bool rgb = mode == mOUTPUT_AUTO ? m_st.settings.rgb : mode == mOUTPUT_RGB;
+	if (m_st.settings.output_mode == mode && m_st.settings.rgb == rgb)
+		return;
+	m_st.settings.output_mode = mode;
+	m_st.settings.rgb = rgb;
+	m_exclude_blank_vectors = mode == mOUTPUT_XY;
+	set_dvg_settings();
+	machine().config().options().set_value("vector_output", value, OPTION_PRIORITY_CMDLINE);
+}
+
 void vectrx2020_device::set_render_mode(bool bresenham)
 {
 	if (m_st.settings.bresenham == bresenham)

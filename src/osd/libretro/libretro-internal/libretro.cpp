@@ -314,7 +314,7 @@ void retro_set_environment(retro_environment_t cb)
 {
 	environ_cb = cb;
 
-	// ✅ Register V2 options (US English only)
+	// âœ… Register V2 options (US English only)
 	environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, &options_us);
 
 	retro_set_inputs();
@@ -358,6 +358,13 @@ static void update_runtime_variables(bool startup)
 			}
 		}
 	}
+}
+
+static vectrx2020_device* find_vectrx2020_output(running_machine& machine)
+{
+	if (auto* output = machine.root_device().subdevice<vectrx2020_device>("vector:vectrx2020"))
+		return output;
+	return machine.root_device().subdevice<vectrx2020_device>("starblade_vectors");
 }
 
 static void check_variables(void)
@@ -717,7 +724,7 @@ static void check_variables(void)
 	printf("machine exists: %p\n", mgr->machine());
 
 
-	auto* vect = machine.device<vectrx2020_device>("vector:vectrx2020");
+	auto* vect = find_vectrx2020_output(machine);
 
 	printf("vect device: %p\n", vect);
 	if (!vect)
@@ -750,6 +757,7 @@ static void check_variables(void)
         } \
     }
 	vect->begin_settings_update();
+	UPDATE_STRING_SETTING("_vectrx2020_output", set_output_mode)
 	UPDATE_INT_SETTING("_vectrx2020_dac_period", set_dac_period, int)
 	UPDATE_INT_SETTING("_vectrx2020_dwell", set_dwell, int)
 	UPDATE_INT_SETTING("_vectrx2020_compression", set_compression, m_compression_level_t)
@@ -948,26 +956,6 @@ void retro_reset(void)
 	mame_reset = 1;
 }
 
-void retro_run(void)
-{
-	bool updated = false;
-
-	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
-	{
-		check_variables();
-		update_runtime_variables(false);
-	}
-
-	if (!retro_pause)
-		retro_main_loop();
-	RLOOP = 1;
-
-	/* Automatic loading fast-forward */
-	if (autoloadfastforward)
-		retro_autoloadfastforwarding();
-
-	/* LED interface */
-	if (led_state_cb)
 /* Vectrx2020: one notification per game load with the drawing settings this
  * core sends to the device, using the option labels ("device ..." when an
  * option keeps the device's own setting). Libretro convention:
@@ -982,7 +970,7 @@ static void vectrx2020_show_settings(void)
 	if (!mgr || !mgr->machine())
 		return;
 	vectrx2020_message_shown = true;
-	if (!mgr->machine()->device<vectrx2020_device>("vector:vectrx2020"))
+	if (!find_vectrx2020_output(*mgr->machine()))
 		return;
 
 	const char* output = !strcmp(vectrx2020_output, "rgb") ? "RGB monitor"
@@ -1018,6 +1006,27 @@ static void vectrx2020_show_settings(void)
 	}
 }
 
+void retro_run(void)
+{
+	bool updated = false;
+
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
+	{
+		check_variables();
+		update_runtime_variables(false);
+	}
+
+	if (!retro_pause)
+		retro_main_loop();
+	RLOOP = 1;
+	vectrx2020_show_settings();
+
+	/* Automatic loading fast-forward */
+	if (autoloadfastforward)
+		retro_autoloadfastforwarding();
+
+	/* LED interface */
+	if (led_state_cb)
 		retro_led_interface();
 
 	if (first_run)
@@ -1031,7 +1040,6 @@ static void vectrx2020_show_settings(void)
 #if defined(HAVE_OPENGL) || defined(HAVE_OPENGLES)
 	do_glflush();
 #else
-	vectrx2020_show_settings();
 	if (draw_this_frame)
 		video_cb(videoBuffer, fb_width, fb_height, fb_width << LOG_PIXEL_BYTES);
 	else
@@ -1048,6 +1056,7 @@ static void vectrx2020_show_settings(void)
 bool retro_load_game(const struct retro_game_info* info)
 {
 	retro_load_ok = false;
+	vectrx2020_message_shown = false;
 
 	check_variables();
 
@@ -1068,7 +1077,6 @@ bool retro_load_game(const struct retro_game_info* info)
 	RPATH[0] = '\0';
 
 	if (info && info->path)
-	vectrx2020_message_shown = false;
 	{
 		// Extract directory for MAME (artwork, samples, etc.)
 		extract_directory(g_rom_dir, info->path, sizeof(g_rom_dir));

@@ -1,3 +1,43 @@
+# Vectrx2020 Windows libretro core
+
+This checkout builds the Vectrx2020-specific MAME libretro DLL, including arcade vector games and the MAME Vectrex system. It is a libretro core, not the standalone `mame.exe` application. The original upstream notes follow below.
+
+## Incremental rebuild without cleaning or GENie regeneration
+
+Repository: `D:\source\vectrx2020_framework\mame\libretromame`.
+
+Use the existing generated GNU Make project in **MSYS2 MINGW64**:
+
+```bash
+cd /d/source/vectrx2020_framework/mame/libretromame/build/projects/retro/mamevectrx2020/gmake-mingw64-gcc
+make -j16 config=libretro64 CC=gcc CXX=g++ AR=ar MINGW64=/mingw64 precompile
+make -j16 config=libretro64 CC=gcc CXX=g++ AR=ar MINGW64=/mingw64
+make -C ../../../../.. -f Makefile.libretro ANDROID_NDK_HOME= publish-vectrx2020-core
+```
+
+The same commands from PowerShell, using this machine's MSYS2 installation:
+
+```powershell
+$env:MSYSTEM = 'MINGW64'
+$env:CHERE_INVOKING = '1'
+& 'D:\msys64\usr\bin\bash.exe' -lc 'cd /d/source/vectrx2020_framework/mame/libretromame/build/projects/retro/mamevectrx2020/gmake-mingw64-gcc && make -j16 config=libretro64 CC=gcc CXX=g++ AR=ar MINGW64=/mingw64 precompile && make -j16 config=libretro64 CC=gcc CXX=g++ AR=ar MINGW64=/mingw64 && make -C ../../../../.. -f Makefile.libretro ANDROID_NDK_HOME= publish-vectrx2020-core'
+```
+
+This reuses existing objects and generated projects. It does not run `clean`, CMake or GENie. The second command alone resumes an interrupted build once precompile has succeeded. GCC, GNU Make, binutils, Python and lld must be available in the MINGW64 environment; generated projects use `-fuse-ld=lld`. Explicit `AR=ar` / `MINGW64=/mingw64` avoid an unset MinGW variable resolving the archiver under `/bin`.
+
+**Regeneration flag caveat:** the wrapper defaults `REGENIE=1`, and the underlying makefile tests whether it is non-empty. Consequently **`REGENIE=0` still requests regeneration**. If using `Makefile.libretro`, the disabling override is `REGENIE=` (empty), not `0`; stale generated-project dependencies can still trigger generation. The direct generated-project commands above avoid that route entirely. The upstream `PREMAKE=0` example below is historical and should not be used as the no-regeneration instruction for this checkout.
+
+## Vectrx2020 output and integration
+
+- Expected output: `D:\source\vectrx2020_framework\mame\libretromame\mamevectrx2020_libretro.dll` (x64 release libretro core).
+- The core retains the custom Vectrx2020 vector renderer and direct device transport. Its default handler is compiled from the framework's `vectrx2020_lib` sources; this communication library is distinct from the Windows driver project `vectrx2020_Device`.
+- `publish-vectrx2020-core` copies the built DLL into `D:\source\vectrx2020_framework\vectrx2020_Resources\mamevectrx2020_libretro.dll`. The Windows `Makefile.libretro` build invokes this automatically after success; direct generated-project builds must run the explicit publish command above. WPF's existing resource wildcard copies it into build/publish output. WPF loads its bundled DLL first, falling back to the shared resources copy during development.
+- The prototype supplies the selected device hostname, saves/restores pre-play device settings and excludes WPF drawing while open. It has software-video preview, keyboard/gamepad input and buffered Windows stereo audio with mute/volume. See [prototype usage](../../docs/libretro_prototype.md).
+- Arcade ROMs must match this MAME build. Vectrex cartridges use the MAME Vectrex system/software list and require its BIOS/resources. The prototype's Vectrex checkbox handles this custom core's system/game launch form.
+- Device-specific core options include hostname, RGB/scope output, rendering and drawing calibration, controllers and compression. Keep standalone and libretro vector-device changes aligned; preserve libretro lifecycle/callback integration.
+- This incremental route assumes generated projects already exist. If project/source-list changes require regeneration, do that separately. GNU `find` from MSYS2 must take precedence over Windows `find.exe` during generation; otherwise the vector-driver list can silently shrink from 108 to 42 entries. See [framework build notes](../../docs/build.md).
+- Building/publishing does not install or copy the DLL to RetroArch/ES-DE, flash firmware, or run a game. Close any host using this DLL before relinking it; close WPF before replacing a loaded resources/bundled copy.
+
 # **Libretro notice** #
 
 Before sending bug reports to the upstream bug tracker, make sure the bugs are reproducible in the latest standalone release.
