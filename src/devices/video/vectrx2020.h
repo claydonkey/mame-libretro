@@ -168,6 +168,7 @@ private:
 	m_st_t m_st;
 	bool m_first_point = false;
 	bool m_segment_ready = false;
+	bool m_capture_only = false;
 	bool m_segment_warning = false;
 	unsigned m_segment_points = 0;
 	unsigned m_segment_frames = 0;

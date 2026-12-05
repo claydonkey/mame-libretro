@@ -454,50 +454,6 @@ extern "C" {
 		  "libretro"
 	   },
 	   {
-		  CORE_NAME "_alternate_renderer",
-		  "Alternate Renderer",
-		  NULL,
-		  "",
-		  NULL,
-		  "video",
-		  {
-			 { "disabled", NULL },
-			 { "enabled",  NULL },
-			 { NULL, NULL },
-		  },
-		  "disabled"
-	   },
-	   {
-		  CORE_NAME "_altres",
-		  "Alternate Renderer Resolution",
-		  NULL,
-		  "",
-		  NULL,
-		  "video",
-		  {
-			 { "640x360",   NULL },
-			 { "640x480",   NULL },
-			 { "800x450",   NULL },
-			 { "800x600",   NULL },
-			 { "960x540",   NULL },
-			 { "960x720",   NULL },
-			 { "1024x576",  NULL },
-			 { "1024x768",  NULL },
-			 { "1280x720",  NULL },
-			 { "1280x960",  NULL },
-			 { "1600x900",  NULL },
-			 { "1600x1200", NULL },
-			 { "1440x1080", NULL },
-			 { "1920x1080", NULL },
-			 { "1920x1440", NULL },
-			 { "2560x1440", NULL },
-			 { "2880x2160", NULL },
-			 { "3840x2160", NULL },
-			 { NULL, NULL },
-		  },
-		  "640x480"
-	   },
-	   {
 		  CORE_NAME "_cpu_overclock",
 		  "Main CPU Overclock %",
 		  NULL,
@@ -770,8 +726,8 @@ extern "C" {
 		/* DAC Period */
 		{
 			CORE_NAME "_vectrx2020_dac_period",
-			"Vectrx2020 DAC Period",
-			"DAC period for the vector display.",
+			"Manual point time",
+			"Point time in manual drawing mode.",
 			"",
 			NULL,
 			"vector",
@@ -805,8 +761,8 @@ extern "C" {
 		/* Dwell */
 		{
 			CORE_NAME "_vectrx2020_dwell",
-			"Vectrx2020 Dwell",
-			"Dwell points for the vector beam.",
+			"Corner hold",
+			"Extra points at vector corners.",
 			"",
 			NULL,
 			"vector",
@@ -830,8 +786,8 @@ extern "C" {
 		/* Draw Steps */
 		{
 			CORE_NAME "_vectrx2020_draw_steps",
-			"Vectrx2020 Draw Steps",
-			"Number of draw steps per vector segment.",
+			"Manual point spacing",
+			"Point spacing in manual drawing mode.",
 			"",
 			NULL,
 			"vector",
@@ -859,8 +815,8 @@ extern "C" {
 		/* Render mode */
 		{
 			CORE_NAME "_vectrx2020_render_mode",
-			"Vectrx2020 Render Mode",
-			"Set Render Mode",
+			"Line algorithm",
+			"Line interpolation method.",
 			"",
 			NULL,
 			"vector",
@@ -874,7 +830,7 @@ extern "C" {
 		/* X Scale */
 		{
 			CORE_NAME "_vectrx2020_scale_x",
-			"Vectrx2020 X Scale (%)",
+			"Width (%)",
 			"Horizontal scaling of vector display",
 			"",
 			NULL,
@@ -894,7 +850,7 @@ extern "C" {
 		/* Y Scale */
 		{
 			CORE_NAME "_vectrx2020_scale_y",
-			"Vectrx2020 Y Scale (%)",
+			"Height (%)",
 			"Vertical scaling of vector display",
 			"",
 			NULL,
@@ -914,7 +870,7 @@ extern "C" {
 		/* X Offset */
 		{
 			CORE_NAME "_vectrx2020_x_offset",
-			"Vectrx2020 X Offset",
+			"Horizontal position",
 			"Horizontal offset of vector display",
 			"",
 			NULL,
@@ -933,7 +889,7 @@ extern "C" {
 		/* Y Offset */
 		{
 			CORE_NAME "_vectrx2020_y_offset",
-			"Vectrx2020 Y Offset",
+			"Vertical position",
 			"Vertical offset of vector display",
 			"",
 			NULL,
@@ -952,7 +908,7 @@ extern "C" {
 		/* Orientation */
 		{
 			CORE_NAME "_vectrx2020_orientation",
-			"Vectrx2020 Orientation",
+			"Orientation",
 			"Rotation / flipping of the vector screen",
 			"",
 			NULL,
@@ -973,8 +929,8 @@ extern "C" {
 /* Vector Host (Editable Text) */
 {
 		 CORE_NAME "_vectrx2020_vector_host",
-		 "Vectrx2020 Vector Host",
-		 "Select the host system for vector output (applies on next game load).",
+		 "Device host",
+		 "Vector device hostname. Reload game to apply.",
 		 "",
 		 NULL,
 		 "vector",
@@ -989,8 +945,8 @@ extern "C" {
 		/* Vectrx2020 display output (DVG-OUTPUT-001) */
 		{
 			CORE_NAME "_vectrx2020_output",
-			"Vectrx2020 Display Output",
-			"What is connected to the Vectrx2020. Decides colour and blanking: RGB monitor = colours, a scope = monochrome; Scope + Z blanks moves, Scope XY jumps, Scope + Z intensity drives brightness levels on the Z DAC (PA6). Changes apply while the game is running.",
+			"Display output",
+			"Connected display: RGB monitor or scope with XY, blanking (Z), or Z brightness control.",
 			"",
 			NULL,
 			"vector",
@@ -1007,8 +963,8 @@ extern "C" {
 		/* Vectrx2020 automatic drawing (DVG-AUTO-001/007/010) */
 		{
 			CORE_NAME "_vectrx2020_auto_drawing",
-			"Vectrx2020 Automatic Drawing",
-			"The device picks line spacing and timing itself; DAC Period and Draw Steps are then ignored (applies on next game load).",
+			"Automatic drawing",
+			"Device controls point spacing and timing; manual settings are ignored. Reload game to apply.",
 			"",
 			NULL,
 			"vector",
@@ -1022,8 +978,8 @@ extern "C" {
 		},
 		{
 			CORE_NAME "_vectrx2020_smoothness",
-			"Vectrx2020 Line Smoothness",
-			"With automatic drawing: higher gives solid lines but fewer redraws a second, lower gives dotted lines and faster redraws. Changes apply while the game is running; 0 keeps the device value.",
+			"Line smoothness",
+			"Automatic drawing: higher gives denser lines, lower gives faster redraws. 0 keeps device setting.",
 			"",
 			NULL,
 			"vector",
@@ -1037,8 +993,8 @@ extern "C" {
 		},
 		{
 			CORE_NAME "_vectrx2020_auto_dac_period",
-			"Vectrx2020 Automatic Point Time",
-			"Point time while automatic drawing is active. Changes apply live. 0 keeps the device value; nonzero values below 20 use 20.",
+			"Automatic point time",
+			"Point time in automatic drawing mode. 0 keeps device setting; minimum override is 20.",
 			"", NULL, "vector",
 			{
 				{ "0", "Device setting" }, { "20", NULL }, { "40", NULL }, { "60", NULL },
@@ -1050,8 +1006,8 @@ extern "C" {
 		/* Vectrx2020 device controls */
 		{
 			CORE_NAME "_vectrx2020_controls",
-			"Vectrx2020 Spinner",
-			"Player whose dial, paddle and trackball X use the Vectrx2020 spinner (applies on next game load).",
+			"Spinner player",
+			"Player controlled by the device spinner. Reload game to apply.",
 			"",
 			NULL,
 			"vector",
@@ -1081,13 +1037,57 @@ extern "C" {
 			"enabled"
 		},
         {
-            CORE_NAME "_vectrx2020_vector_enable", "Polygon Vector Output", "Enable device output for supported polygon games. Existing game-specific switches remain aliases. Applies on next game load.", "", NULL, "vector",
+            CORE_NAME "_vectrx2020_vector_enable", "Polygon output", "Send supported polygon games to the vector device. Reload game to apply.", "", NULL, "vector",
             { { "disabled", NULL }, { "enabled", NULL }, { NULL, NULL } }, "disabled"
         },
         {
-            CORE_NAME "_vectrx2020_vector_preview", "Polygon Line Preview", "Crisp native line preview for supported polygon games, independently of device output. Applies on next game load.", "", NULL, "vector",
+            CORE_NAME "_vectrx2020_vector_preview", "Vector preview", "Show polygon games as thin PC vector lines at Preview resolution. Reload game to apply.", "", NULL, "vector",
             { { "disabled", NULL }, { "enabled", NULL }, { NULL, NULL } }, "disabled"
         },
+	   {
+		  CORE_NAME "_alternate_renderer",
+		  "High-resolution preview",
+		  "Render PC lines at the preview resolution instead of the game resolution.",
+		  "",
+		  NULL,
+		  "vector",
+		  {
+			 { "disabled", NULL },
+			 { "enabled",  NULL },
+			 { NULL, NULL },
+		  },
+		  "disabled"
+	   },
+	   {
+		  CORE_NAME "_altres",
+		  "Preview resolution",
+		  "Resolution used by high-resolution preview.",
+		  "",
+		  NULL,
+		  "vector",
+		  {
+			 { "640x360",   NULL },
+			 { "640x480",   NULL },
+			 { "800x450",   NULL },
+			 { "800x600",   NULL },
+			 { "960x540",   NULL },
+			 { "960x720",   NULL },
+			 { "1024x576",  NULL },
+			 { "1024x768",  NULL },
+			 { "1280x720",  NULL },
+			 { "1280x960",  NULL },
+			 { "1600x900",  NULL },
+			 { "1600x1200", NULL },
+			 { "1440x1080", NULL },
+			 { "1920x1080", NULL },
+			 { "1920x1440", NULL },
+			 { "2560x1440", NULL },
+			 { "2880x2160", NULL },
+			 { "3840x2160", NULL },
+			 { NULL, NULL },
+		  },
+		  "640x480"
+	   },
 		/* Starblade PC hidden-line preview */
 		{
 			CORE_NAME "_vectrx2020_starblade_preview",
@@ -1120,8 +1120,8 @@ extern "C" {
 		/* Starblade Planet/Horizon Outline */
 		{
 			CORE_NAME "_vectrx2020_starblade_outline",
-			"Starblade Planet/Horizon Outline",
-			"Draw only the outline of the planet, horizon gradient and flat same-colour surfaces (applies on next game load).",
+			"Starblade surface outlines",
+			"Outline flat surfaces and the horizon. Reload game to apply.",
 			"",
 			NULL,
 			"vector",
@@ -1135,8 +1135,8 @@ extern "C" {
 		/* Starblade Remove Duplicate Lines */
 		{
 			CORE_NAME "_vectrx2020_starblade_dedup",
-			"Starblade Remove Duplicate Lines",
-			"Remove identical lines after clipping (applies on next game load).",
+			"Starblade remove duplicates",
+			"Remove identical clipped lines. Reload game to apply.",
 			"",
 			NULL,
 			"vector",
@@ -1150,8 +1150,8 @@ extern "C" {
 		/* Starblade Merge Overlapping Lines */
 		{
 			CORE_NAME "_vectrx2020_starblade_merge",
-			"Starblade Merge Overlapping Lines",
-			"Trim exactly overlapping collinear lines (applies on next game load).",
+			"Starblade merge overlaps",
+			"Trim overlapping lines on the same axis. Reload game to apply.",
 			"",
 			NULL,
 			"vector",
@@ -1165,8 +1165,8 @@ extern "C" {
 		/* Compression */
 		{
 			CORE_NAME "_vectrx2020_compression",
-			"Vectrx2020 Compression",
-			"LZ4 compression of vector frames when the device firmware supports it (takes effect immediately).",
+			"Compression",
+			"Compress vector frames when supported by the device.",
 			"",
 			NULL,
 			"vector",
@@ -1183,8 +1183,8 @@ extern "C" {
 		/* Mirror */
 		{
 			CORE_NAME "_vectrx2020_mirror",
-			"Vectrx2020 Mirror",
-			"Enable mirroring of the vector display to video output.",
+			"Also show on PC",
+			"Keep the PC picture visible during device output.",
 			"",
 			NULL,
 			"vector",

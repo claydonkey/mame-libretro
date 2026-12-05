@@ -35,6 +35,8 @@
 #include "emupal.h"
 #include "screen.h"
 #include "stunrun_preview.h"
+#include "atari_bitmap_overlay.h"
+#include "atari_vector_text.h"
 
 #define HARDDRIV_MASTER_CLOCK   XTAL(32'000'000)
 #define HARDDRIV_GSP_CLOCK      XTAL(48'000'000)
@@ -95,19 +97,38 @@ public:
 
 	mc68681_device* get_duart() { return m_duartn68681; }
 	screen_device* get_screen() { return m_screen; }
+    uint32_t preview_screen_update(screen_device &screen, bitmap_ind16 &bitmap, const rectangle &cliprect);
+
 
 	void video_int_write_line(int state);
 	void sound_int_write_line(int state);
 
 protected:
 	void init_video();
-	void stunrun_preview_reset();
-	bool stunrun_preview_signature();
-	std::unique_ptr<stunrun_preview::capture> m_stunrun_preview;
-	bool m_stunrun_dumped = false;
-	bool m_stunrun_program_valid = false;
-	bool m_stunrun_scanout_active = false;
-	u16 m_stunrun_black = 0, m_stunrun_white = 0;
+	void atari_preview_reset();
+    bool atari_latch(screen_device &screen, u32 origin, int columns, int rows);
+    void atari_submit(screen_device &screen);
+    bool atari_font_write();
+    void atari_text_begin();
+    std::unique_ptr<atari_text::capture> m_atari_text;
+    atari_text::pose m_atari_hud_pose;
+    std::vector<uint32_t> m_atari_native_frame;
+    std::vector<atari_gsp::edge> m_atari_hud_lines;
+    bool m_atari_hud_ready=false;
+    atari_bitmap::overlay m_atari_overlay;
+    std::vector<uint32_t> m_atari_dashboard, m_atari_dashboard_cached;
+    std::vector<atari_gsp::edge> m_atari_dashboard_lines;
+    std::vector<atari_gsp::edge> m_atari_lines;
+    bool m_atari_overlay_valid = false;
+    bool m_atari_harddriv = false;
+    render_texture *m_preview_texture = nullptr;
+    virtual void device_stop() override ATTR_COLD;
+	bool atari_preview_signature();
+	std::unique_ptr<stunrun_preview::capture> m_atari_preview;
+	bool m_atari_dumped = false;
+	bool m_atari_program_valid = false;
+	bool m_atari_scanout_active = false;
+	u16 m_atari_black = 0, m_atari_white = 0;
 	INTERRUPT_GEN_MEMBER(hd68k_irq_gen);
 	TIMER_CALLBACK_MEMBER(deferred_adsp_bank_switch);
 	TIMER_CALLBACK_MEMBER(rddsp32_sync_cb);
@@ -684,9 +705,6 @@ public:
 protected:
 	virtual void device_add_mconfig(machine_config &config) override ATTR_COLD;
 	virtual void device_start() override ATTR_COLD;
-    virtual void device_stop() override ATTR_COLD;
-    uint32_t preview_screen_update(screen_device &screen, bitmap_ind16 &bitmap, const rectangle &cliprect);
-    render_texture *m_preview_texture = nullptr;
 };
 
 

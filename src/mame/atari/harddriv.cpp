@@ -1692,6 +1692,16 @@ harddriv_board_device_state::harddriv_board_device_state(const machine_config &m
 void harddriv_board_device_state::device_add_mconfig(machine_config &config)
 {
 	driver_msp(config);
+    if (std::string_view(config.gamedrv().name)=="harddriv" && config.options().vector_preview()) {
+        m_screen->set_video_attributes(VIDEO_UPDATE_BEFORE_VBLANK | VIDEO_SELF_RENDER);
+        m_screen->set_screen_update(FUNC(harddriv_state::preview_screen_update));
+    }
+#ifdef VECTRX2020_MAME
+    if (std::string_view(config.gamedrv().name)=="harddriv" && config.options().vector_enable() &&
+        !*config.options().atari_vector_dump())
+        VECTRX2020(config,"atari_vectors",0);
+#endif
+
 	/* basic machine hardware */        /* original driver board with MSP */
 	adsp(config);                       /* ADSP board */
 	HARDDRIV_SOUND_BOARD(config, m_harddriv_sound, 0); /* driver sound board */
@@ -1848,11 +1858,11 @@ void racedrivc_panorama_side_board_device_state::device_add_mconfig(machine_conf
 
 /* Stun Runner */
 
-void stunrun_board_device_state::device_stop()
+void harddriv_state::device_stop()
 {
     if (m_preview_texture) machine().render().texture_free(m_preview_texture);
     m_preview_texture = nullptr;
-    harddriv_state::device_stop();
+    device_t::device_stop();
 }
 
 void stunrun_board_device_state::device_start()
@@ -1873,11 +1883,11 @@ void stunrun_board_device_state::device_add_mconfig(machine_config &config)
 	multisync_nomsp(config);
     if (std::string(config.gamedrv().name) == "stunrun" && config.options().stunrun_line_preview()) {
         m_screen->set_video_attributes(VIDEO_UPDATE_BEFORE_VBLANK | VIDEO_SELF_RENDER);
-        m_screen->set_screen_update(FUNC(stunrun_board_device_state::preview_screen_update));
+        m_screen->set_screen_update(FUNC(harddriv_state::preview_screen_update));
     }
 #ifdef VECTRX2020_MAME
     if (std::string(config.gamedrv().name) == "stunrun" && config.options().stunrun_vector_output() &&
-        !*config.options().value("stunrun_vector_dump"))
+        !*config.options().atari_vector_dump())
         VECTRX2020(config, "stunrun_vectors", 0);
 #endif
 

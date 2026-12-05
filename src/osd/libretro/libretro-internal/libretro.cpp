@@ -16,6 +16,7 @@
 #include "drivenum.h"
 #include "../frontend/mame/mame.h"
 #include "../devices/video/vectrx2020.h"
+#include "../devices/video/vectrx_beam_capture.h"
 
 #include "libretro.h"
 #include "libretro_shared.h"
@@ -317,6 +318,21 @@ void retro_set_environment(retro_environment_t cb)
 	// ✅ Register V2 options (US English only)
 	environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, &options_us);
 
+	// Keep legacy keys registered for saved options and WPF overrides, but
+	// present the shared preview/output controls in the frontend menu.
+	const char* legacy_options[] = {
+		CORE_NAME "_alternate_renderer",
+		CORE_NAME "_vectrx2020_starblade_hlr",
+		CORE_NAME "_vectrx2020_starblade_preview",
+		CORE_NAME "_vectrx2020_stunrun_preview"
+	};
+	for (const char* key : legacy_options)
+	{
+		struct retro_core_option_display display = { key, false };
+		environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &display);
+	}
+
+
 	retro_set_inputs();
 
 	bool support_no_game = true;
@@ -364,7 +380,9 @@ static vectrx2020_device* find_vectrx2020_output(running_machine& machine)
 {
 	if (auto* output = machine.root_device().subdevice<vectrx2020_device>("vector:vectrx2020"))
 		return output;
-	return machine.root_device().subdevice<vectrx2020_device>("starblade_vectors");
+	if (auto* output = machine.root_device().subdevice<vectrx2020_device>("starblade_vectors"))
+        return output;
+    return machine.root_device().subdevice<vectrx2020_device>("mainpcb:atari_vectors");
 }
 
 static void check_variables(void)
@@ -466,19 +484,29 @@ static void check_variables(void)
 			rotation_mode = ROTATION_MODE_NONE;
 	}
 
-	var.key = CORE_NAME "_alternate_renderer";
+	// One preview switch selects both line geometry and its high-resolution
+	// renderer. Read retained preview aliases here as well, before resolution.
+	var.key = CORE_NAME "_vectrx2020_vector_preview";
 	var.value = NULL;
 	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_vector_preview = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_starblade_preview";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_starblade_preview = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_stunrun_preview";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_stunrun_preview = !strcmp(var.value, "enabled");
+
+	const bool preview_renderer = vectrx2020_vector_preview
+		|| vectrx2020_starblade_preview || vectrx2020_stunrun_preview;
+	if (alternate_renderer != preview_renderer)
 	{
-		bool alternate_renderer_prev = alternate_renderer;
-
-		if (!strcmp(var.value, "disabled"))
-			alternate_renderer = false;
-		if (!strcmp(var.value, "enabled"))
-			alternate_renderer = true;
-
-		if (alternate_renderer != alternate_renderer_prev)
-			video_changed = 2;
+		alternate_renderer = preview_renderer;
+		video_changed = 2;
 	}
 
 	var.key = CORE_NAME "_altres";
@@ -720,25 +748,10 @@ static void check_variables(void)
 	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
 		vectrx2020_vector_enable = !strcmp(var.value, "enabled");
 
-	var.key = CORE_NAME "_vectrx2020_vector_preview";
-	var.value = NULL;
-	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-		vectrx2020_vector_preview = !strcmp(var.value, "enabled");
-
 	var.key = CORE_NAME "_vectrx2020_starblade_hlr";
 	var.value = NULL;
 	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
 		vectrx2020_starblade_hlr = !strcmp(var.value, "enabled");
-
-	var.key = CORE_NAME "_vectrx2020_starblade_preview";
-	var.value = NULL;
-	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-		vectrx2020_starblade_preview = !strcmp(var.value, "enabled");
-
-	var.key = CORE_NAME "_vectrx2020_stunrun_preview";
-	var.value = NULL;
-	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-		vectrx2020_stunrun_preview = !strcmp(var.value, "enabled");
 
 	var.key = CORE_NAME "_vectrx2020_starblade_outline";
 	var.value = NULL;
@@ -880,6 +893,10 @@ static void fallback_log(enum retro_log_level level, const char* fmt, ...)
 
 void retro_init(void)
 {
+	vectrx_beam_capture::interface_v1 beam{1, 5 * sizeof(float), nullptr};
+	vectrx_beam_capture::observer = nullptr;
+	if (environ_cb(vectrx_beam_capture::environment_command, &beam) && beam.version == 1 && beam.point_size == 20)
+		vectrx_beam_capture::observer = beam.frame;
 	const char* system_dir = NULL;
 	const char* content_dir = NULL;
 	const char* save_dir = NULL;
@@ -991,6 +1008,7 @@ void retro_deinit(void)
 	free_output_audio_buffer();
 	if (retro_load_ok)
 		retro_finish();
+	vectrx_beam_capture::observer = nullptr;
 }
 
 void retro_reset(void)

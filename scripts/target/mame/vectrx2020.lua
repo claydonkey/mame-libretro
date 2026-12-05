@@ -360,6 +360,7 @@ function createProjects_mame_vectrx2020(_target, _subtarget)
     table.insert(drivernames, "starblad")
     table.insert(drivernames, "starbladj")
     table.insert(drivernames, "stunrun")
+    table.insert(drivernames, "harddriv")
     table.sort(drivernames)
 
     -- 4) write vectrx2020.lst
@@ -414,6 +415,12 @@ function createProjects_mame_vectrx2020(_target, _subtarget)
             MAME_DIR .. "src/mame/atari/harddriv_v.cpp",
             -- Explicit adapter headers keep regenerated IDE/source layouts complete.
             MAME_DIR .. "src/mame/atari/harddriv.h",
+            MAME_DIR .. "src/mame/atari/atari_gsp_capture.h",
+            MAME_DIR .. "src/mame/atari/atari_bitmap_overlay.h",
+            MAME_DIR .. "src/mame/atari/atari_vector_text.h",
+            MAME_DIR .. "src/mame/atari/harddriv_instruments.h",
+            MAME_DIR .. "src/mame/atari/atari_bitmap_strokes.h",
+            MAME_DIR .. "src/mame/atari/atari_gsp_output.h",
             MAME_DIR .. "src/mame/atari/stunrun_preview.h",
             MAME_DIR .. "src/mame/atari/stunrun_output.h",
             MAME_DIR .. "src/mame/atari/harddriv_a.cpp",

@@ -157,6 +157,7 @@ const options_entry emu_options::s_option_entries[] =
 	{ "vector_enable", "0", core_options::option_type::BOOLEAN, "enable native polygon-to-vector device output for supported raster games (S.T.U.N. Runner, Starblade)" },
 	{ "vector_preview", "0", core_options::option_type::BOOLEAN, "display crisp native line preview for supported raster games; physical output is independent" },
 	{ "stunrun_vector_output", "0", core_options::option_type::BOOLEAN, "send experimental S.T.U.N. Runner rev-6 native lines to Vectrx2020" },
+	{ "vector_dump", "", core_options::option_type::STRING, "output-disabled Atari native segment statistics CSV (no device created)" },
 	{ "stunrun_vector_dump", "", core_options::option_type::STRING, "output-disabled S.T.U.N. Runner segment statistics CSV (no device created)" },
 	{ "stunrun_line_preview", "0", core_options::option_type::BOOLEAN, "experimental S.T.U.N. Runner rev-6 native polygon PC preview (HUD and sprites omitted)" },
 	{ "starblade_hlr_rate", "60", core_options::option_type::INTEGER, "maximum Starblade hardware output frames per second (1-60)" },

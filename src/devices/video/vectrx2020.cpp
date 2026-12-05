@@ -10,6 +10,7 @@
 #include <rapidjson/include/rapidjson/document.h>
 #include <rapidjson/include/rapidjson/prettywriter.h>
 #include <WindowsDeviceHandler.h>
+#include "vectrx_beam_capture.h"
 #include "vectrx2020_ui.h"
 
 #include "main.h"
@@ -26,6 +27,29 @@
 using namespace std::chrono;
 using namespace std::this_thread; // sleep_for, sleep_until
 using namespace std::chrono_literals; // ns, us, ms, s, h, etc.
+
+namespace {
+// Observe every submission overload, including the native vector accumulator.
+// This is local to MAME: the shared handler's ABI and output remain unchanged.
+class observed_handler : public vectrx2020::WindowsDeviceHandler {
+public:
+    using WindowsDeviceHandler::WindowsDeviceHandler;
+    bool capture_only = false;
+    bool SendPoints(const dvg_pnt *points, size_t count) override {
+        static_assert(sizeof(dvg_pnt) == 5 * sizeof(float));
+        vectrx_beam_capture::submit(points, count);
+        return capture_only || WindowsDeviceHandler::SendPoints(points, count);
+    }
+    bool SendPoints(const dvg_points &points) override {
+        return SendPoints(points.data(), points.size());
+    }
+    bool SendPoints() override {
+        const bool sent = SendPoints(m_points.data(), m_points.size());
+        m_points.clear();
+        return sent;
+    }
+};
+}
 using namespace util;
 using namespace std; // Defining region codes 
 
@@ -350,7 +374,14 @@ void vectrx2020_device::device_start() {
 			[](const char* msg) { fprintf(stderr, "[DVG ERR] %s\n", msg); }
 		);
 
-		m_vector_device = std::make_unique<WindowsDeviceHandler>(stdoutCb, stderrCb);
+		auto observed = std::make_unique<observed_handler>(stdoutCb, stderrCb);
+		const char *requested_host = machine().config().options().vector_host();
+		const bool polygon = std::string_view(tag()).find("vectors") != std::string_view::npos;
+		m_capture_only = vectrx_beam_capture::available() &&
+			((requested_host && std::string_view(requested_host) == "127.0.0.1") ||
+			 (polygon && !machine().options().vector_enable()));
+		observed->capture_only = m_capture_only;
+		m_vector_device = std::move(observed);
 
 		if (!m_vector_device->IsInitialized()) {
 			std::cerr << "Device handler failed to initialize." << std::endl;
@@ -373,17 +404,17 @@ void vectrx2020_device::device_start() {
 
 		m_centre_beam = machine().config().options().vector_centre_beam();
 
-		if (!m_vector_device->Connect(m_host)) {
+		if (!m_capture_only && !m_vector_device->Connect(m_host)) {
 			std::cerr << "Device handler failed to Connect." << std::endl;
 			return;
 		}
 
-		if (!m_vector_device->SendProtocol()) {
+		if (!m_capture_only && !m_vector_device->SendProtocol()) {
 			std::cerr << "Failed to SendProtocol." << std::endl;
 			return;
 		}
 
-		if (!get_dvg_info() || !get_dvg_settings() || !send_local_info()) {
+		if (!m_capture_only && (!get_dvg_info() || !get_dvg_settings() || !send_local_info())) {
 			std::cerr << "Failed to initialize DVG settings." << std::endl;
 			return;
 		}
@@ -426,7 +457,7 @@ void vectrx2020_device::device_start() {
 			return;
 		}
 		m_segment_ready = true;
-		start_controls();
+		if (!m_capture_only) start_controls();
 		osd_printf_info("Vectrx2020: initialization complete, host=%s\n", m_host.c_str());
 
 	}
@@ -693,6 +724,7 @@ void vectrx2020_device::begin_settings_update()
 void vectrx2020_device::end_settings_update()
 {
 	m_batch_update = false;
+	if (m_capture_only) { m_settings_dirty = false; return; }
 	if (!m_settings_dirty)
 		return;
 	m_settings_dirty = false;
@@ -708,6 +740,7 @@ bool vectrx2020_device::get_dvg_settings() {
 }
 
 bool vectrx2020_device::set_dvg_settings() {
+	if (m_capture_only) return true;
 	if (m_batch_update) {
 		m_settings_dirty = true; // sent once by end_settings_update()
 		return true;
@@ -773,7 +806,7 @@ void vectrx2020_device::device_stop() {
 		m_settings_sender.stop();
 
 		// Send a command to the device to signal that we're about to close the connection
-		m_vector_device->SendExit();
+		if (m_vector_device && !m_capture_only) m_vector_device->SendExit();
 
 		// Perform any additional cleanup if necessary
 		// ...

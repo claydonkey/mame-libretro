@@ -436,6 +436,7 @@ public:
 	const int vector_dwell() const { return int_value(OPTION_VECTOR_DWELL); }
     bool vector_enable() const { return bool_value("vector_enable"); }
     bool vector_preview() const { return bool_value("vector_preview"); }
+    const char *atari_vector_dump() const { const char *p=value("vector_dump"); return *p ? p : value("stunrun_vector_dump"); }
     bool stunrun_vector_output() const { return vector_enable() || bool_value("stunrun_vector_output"); }
     bool stunrun_line_preview() const { return vector_preview() || bool_value("stunrun_line_preview"); }
 	bool starblade_hlr() const { return bool_value(OPTION_STARBLADE_HLR); }
