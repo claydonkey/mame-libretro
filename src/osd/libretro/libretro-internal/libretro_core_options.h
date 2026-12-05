@@ -1023,7 +1023,7 @@ extern "C" {
 		{
 			CORE_NAME "_vectrx2020_smoothness",
 			"Vectrx2020 Line Smoothness",
-			"With automatic drawing: higher gives solid lines but fewer redraws a second, lower gives dotted lines and faster redraws (applies on next game load).",
+			"With automatic drawing: higher gives solid lines but fewer redraws a second, lower gives dotted lines and faster redraws. Changes apply while the game is running; 0 keeps the device value.",
 			"",
 			NULL,
 			"vector",
@@ -1032,6 +1032,18 @@ extern "C" {
 				{ "10", NULL }, { "20", NULL }, { "30", NULL }, { "40", NULL }, { "50", NULL },
 				{ "60", NULL }, { "70", NULL }, { "80", NULL }, { "90", NULL }, { "100", NULL },
 				{ NULL, NULL }
+			},
+			"0"
+		},
+		{
+			CORE_NAME "_vectrx2020_auto_dac_period",
+			"Vectrx2020 Automatic Point Time",
+			"Point time while automatic drawing is active. Changes apply live. 0 keeps the device value; nonzero values below 20 use 20.",
+			"", NULL, "vector",
+			{
+				{ "0", "Device setting" }, { "20", NULL }, { "40", NULL }, { "60", NULL },
+				{ "80", NULL }, { "100", NULL }, { "150", NULL }, { "200", NULL },
+				{ "300", NULL }, { "500", NULL }, { "750", NULL }, { "1000", NULL }, { NULL, NULL }
 			},
 			"0"
 		},
@@ -1052,6 +1064,103 @@ extern "C" {
 				{ NULL, NULL }
 			},
 			"1"
+		},
+		/* Starblade Vector Output */
+		{
+			CORE_NAME "_vectrx2020_starblade_hlr",
+			"Starblade Vector Output",
+			"Send Starblade's 3D polygons to the Vectrx2020 as hidden-line vectors (applies on next game load).",
+			"",
+			NULL,
+			"vector",
+			{
+				{ "disabled", NULL },
+				{ "enabled", NULL },
+				{ NULL, NULL }
+			},
+			"enabled"
+		},
+        {
+            CORE_NAME "_vectrx2020_vector_enable", "Polygon Vector Output", "Enable device output for supported polygon games. Existing game-specific switches remain aliases. Applies on next game load.", "", NULL, "vector",
+            { { "disabled", NULL }, { "enabled", NULL }, { NULL, NULL } }, "disabled"
+        },
+        {
+            CORE_NAME "_vectrx2020_vector_preview", "Polygon Line Preview", "Crisp native line preview for supported polygon games, independently of device output. Applies on next game load.", "", NULL, "vector",
+            { { "disabled", NULL }, { "enabled", NULL }, { NULL, NULL } }, "disabled"
+        },
+		/* Starblade PC hidden-line preview */
+		{
+			CORE_NAME "_vectrx2020_starblade_preview",
+			"Starblade Line Preview",
+			"Show hidden-line vectors instead of the filled raster picture on the PC. Device output is unchanged. Applies on next game load.",
+			"",
+			NULL,
+			"vector",
+			{
+				{ "disabled", NULL },
+				{ "enabled", NULL },
+				{ NULL, NULL }
+			},
+			"disabled"
+		},
+		{
+			CORE_NAME "_vectrx2020_stunrun_preview",
+			"S.T.U.N. Runner Line Preview (Experimental)",
+			"PC-only rev-6 native polygon preview. HUD and sprites are omitted. Applies on next game load.",
+			"",
+			NULL,
+			"vector",
+			{
+				{ "disabled", NULL },
+				{ "enabled", NULL },
+				{ NULL, NULL }
+			},
+			"disabled"
+		},
+		/* Starblade Planet/Horizon Outline */
+		{
+			CORE_NAME "_vectrx2020_starblade_outline",
+			"Starblade Planet/Horizon Outline",
+			"Draw only the outline of the planet, horizon gradient and flat same-colour surfaces (applies on next game load).",
+			"",
+			NULL,
+			"vector",
+			{
+				{ "disabled", NULL },
+				{ "enabled", NULL },
+				{ NULL, NULL }
+			},
+			"enabled"
+		},
+		/* Starblade Remove Duplicate Lines */
+		{
+			CORE_NAME "_vectrx2020_starblade_dedup",
+			"Starblade Remove Duplicate Lines",
+			"Remove identical lines after clipping (applies on next game load).",
+			"",
+			NULL,
+			"vector",
+			{
+				{ "disabled", NULL },
+				{ "enabled", NULL },
+				{ NULL, NULL }
+			},
+			"enabled"
+		},
+		/* Starblade Merge Overlapping Lines */
+		{
+			CORE_NAME "_vectrx2020_starblade_merge",
+			"Starblade Merge Overlapping Lines",
+			"Trim exactly overlapping collinear lines (applies on next game load).",
+			"",
+			NULL,
+			"vector",
+			{
+				{ "disabled", NULL },
+				{ "enabled", NULL },
+				{ NULL, NULL }
+			},
+			"enabled"
 		},
 		/* Compression */
 		{

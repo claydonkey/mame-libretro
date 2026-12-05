@@ -74,6 +74,14 @@ char vectrx2020_controls[4] = "1";
 char vectrx2020_output[8] = "auto";
 char vectrx2020_auto_spacing[8] = "keep";
 char vectrx2020_smoothness[4] = "0";
+bool vectrx2020_vector_enable = false;
+bool vectrx2020_vector_preview = false;
+bool vectrx2020_starblade_hlr = true;
+bool vectrx2020_starblade_preview = false;
+bool vectrx2020_stunrun_preview = false;
+bool vectrx2020_starblade_outline = true;
+bool vectrx2020_starblade_dedup = true;
+bool vectrx2020_starblade_merge = true;
 
 // emu flags
 static bool arcade = false;
@@ -519,6 +527,16 @@ static void Set_Default_Option(void)
    /* Player for the Vectrx2020 device controls (0 = off) */
    Add_Option("-vector_controls");
    Add_Option(vectrx2020_controls);
+
+   /* Starblade hidden-line output (other games ignore these options) */
+   Add_Option(vectrx2020_vector_enable ? "-vector_enable" : "-novector_enable");
+   Add_Option(vectrx2020_vector_preview ? "-vector_preview" : "-novector_preview");
+   Add_Option(vectrx2020_starblade_hlr ? "-starblade_hlr" : "-nostarblade_hlr");
+   Add_Option(vectrx2020_starblade_preview ? "-starblade_hlr_preview" : "-nostarblade_hlr_preview");
+   Add_Option(vectrx2020_stunrun_preview ? "-stunrun_line_preview" : "-nostunrun_line_preview");
+   Add_Option(vectrx2020_starblade_outline ? "-starblade_hlr_planet_outline" : "-nostarblade_hlr_planet_outline");
+   Add_Option(vectrx2020_starblade_dedup ? "-starblade_hlr_deduplicate" : "-nostarblade_hlr_deduplicate");
+   Add_Option(vectrx2020_starblade_merge ? "-starblade_hlr_merge_overlaps" : "-nostarblade_hlr_merge_overlaps");
 
    if (mame_4way_enable)
    {

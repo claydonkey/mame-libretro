@@ -1,5 +1,8 @@
 // license:BSD-3-Clause
 // copyright-holders:Vas Crabb
+#if defined(_WIN32)
+#include <initguid.h>
+#endif
 #include "mmdevice_helpers.h"
 
 #if defined(_WIN32)

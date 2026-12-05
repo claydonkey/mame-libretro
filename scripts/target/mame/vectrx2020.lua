@@ -5,7 +5,7 @@
 --
 --   vectrx2020.lua
 --
---   Vector-only SUBTARGET for MAME
+--   Vector games and native polygon-to-vector adapters for MAME/Libretro
 --   Use: make SUBTARGET=vectrx2020
 --
 ---------------------------------------------------------------------------
@@ -51,6 +51,18 @@ CPUS["MCS48"]   = true
 CPUS["MCS51"]   = true
 CPUS["TMS9900"] = true
 CPUS["TMS32025"] = true
+-- S.T.U.N. Runner's multisync/ADSP board and shared Hard Drivin' devices.
+CPUS["TMS340X0"] = true
+CPUS["TMS32010"] = true
+CPUS["ADSP21XX"] = true
+CPUS["DSP32C"] = true
+SOUNDS["OKIM6295"] = true
+MACHINES["ADC0808"] = true
+MACHINES["EEPROMDEV"] = true
+MACHINES["TIMEKPR"] = true
+MACHINES["68681"] = true
+MACHINES["TTL74259"] = true
+BUSES["RS232"] = true
 SOUNDS["C140"] = true
 
 -- Sound devices commonly used by vector games
@@ -347,6 +359,7 @@ function createProjects_mame_vectrx2020(_target, _subtarget)
     -- Starblade is polygon hardware with an optional hidden-line capture path.
     table.insert(drivernames, "starblad")
     table.insert(drivernames, "starbladj")
+    table.insert(drivernames, "stunrun")
     table.sort(drivernames)
 
     -- 4) write vectrx2020.lst
@@ -396,8 +409,20 @@ function createProjects_mame_vectrx2020(_target, _subtarget)
         files(vector_sources)
         files {
             MAME_DIR .. "src/mame/namco/namcos21_c67.cpp",
+            MAME_DIR .. "src/mame/atari/harddriv.cpp",
+            MAME_DIR .. "src/mame/atari/harddriv_m.cpp",
+            MAME_DIR .. "src/mame/atari/harddriv_v.cpp",
+            -- Explicit adapter headers keep regenerated IDE/source layouts complete.
+            MAME_DIR .. "src/mame/atari/harddriv.h",
+            MAME_DIR .. "src/mame/atari/stunrun_preview.h",
+            MAME_DIR .. "src/mame/atari/stunrun_output.h",
+            MAME_DIR .. "src/mame/atari/harddriv_a.cpp",
+            MAME_DIR .. "src/mame/atari/asic65.cpp",
+            MAME_DIR .. "src/mame/atari/atarijsa.cpp",
+            MAME_DIR .. "src/mame/atari/atariscom.cpp",
             MAME_DIR .. "src/mame/namco/namcos21_dsp_c67.cpp",
             MAME_DIR .. "src/mame/namco/namcos21_3d.cpp",
+            MAME_DIR .. "src/mame/namco/namcos21_hlr.h",
             MAME_DIR .. "src/mame/namco/namco_dsp.cpp",
             MAME_DIR .. "src/mame/namco/namco68.cpp",
             MAME_DIR .. "src/mame/namco/namco_c139.cpp",
@@ -447,5 +472,9 @@ function linkProjects_mame_vectrx2020(_target, _subtarget)
         
         ext_lib("mame_vectrx2020"),
     }
+
+    if _OPTIONS["targetos"] == "windows" then
+        links { "setupapi" }
+    end
 
 end

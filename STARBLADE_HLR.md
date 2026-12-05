@@ -64,6 +64,18 @@ reuse is excluded. This is a game-specific material/depth selector, not a
 general object-identity guarantee across every scene; visual comparison is
 still required, especially as the planet moves or materials are reused.
 
+The same switch also treats the high-score flythrough's **horizon gradient**
+like the planet: stacked far-depth colour bands (pens 0x2100–0x21ff at depth
+≥ 0x7f00, captured 0x2100 and 0x21c1–0x21d6) keep only their outline instead
+of one line per colour step. Planet and horizon are separate outline classes,
+so where they meet the planet silhouette remains.
+
+The same switch also removes *coplanar seams* everywhere: an edge shared
+exactly by two captured faces with the same colour and parallel normals
+(one flat surface, e.g. the strip-built 3D logo and high-score text). Real
+outlines, creases between angled faces and colour boundaries are kept.
+With the switch at 0 nothing is removed.
+
 Other independent switches:
 
 - `starblade_hlr_deduplicate 1`: remove identical final-coordinate lines.

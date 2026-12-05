@@ -107,6 +107,14 @@ extern char vectrx2020_controls[4];
 extern char vectrx2020_output[8];
 extern char vectrx2020_auto_spacing[8];
 extern char vectrx2020_smoothness[4];
+extern bool vectrx2020_vector_enable;
+extern bool vectrx2020_vector_preview;
+extern bool vectrx2020_starblade_hlr;
+extern bool vectrx2020_starblade_preview;
+extern bool vectrx2020_stunrun_preview;
+extern bool vectrx2020_starblade_outline;
+extern bool vectrx2020_starblade_dedup;
+extern bool vectrx2020_starblade_merge;
 
 extern int fb_width;
 extern int fb_height;

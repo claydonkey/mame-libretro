@@ -105,6 +105,7 @@ public:
 	virtual void add_point(int x, int y, ::rgb_t color, int intensity) override;
 	virtual uint32_t screen_update(screen_device& screen, bitmap_rgb32& bitmap, const rectangle& cliprect) override;
 	bool begin_segment_frame(screen_device &screen);
+	void submit_normalized_frame(const dvg_pnt *points, size_t count);
 	void add_segment(int x0, int y0, int x1, int y1, ::rgb_t color);
 	void end_segment_frame();
 	virtual void device_start() override;
@@ -142,6 +143,8 @@ public:
 	// ---- Libretro core-option hooks (called from libretro.cpp) ----
 	void set_mirror(bool mirror);
 	void set_output_mode(const char* value);
+	void set_smoothness(int value);
+	void set_auto_dac_period(int value);
 	void set_render_mode(bool bresenham);
 	void begin_settings_update();
 	void end_settings_update();

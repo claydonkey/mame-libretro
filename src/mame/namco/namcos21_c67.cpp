@@ -251,6 +251,7 @@ Namco System 21 Video Hardware
 */
 
 #include "emu.h"
+#include "render.h"
 #include "screen.h"
 #include "emupal.h"
 #include "emuopts.h"
@@ -396,7 +397,8 @@ uint32_t namcos21_c67_state::screen_update(screen_device &screen, bitmap_ind16 &
 	{
 		m_c355spr->draw(screen, bitmap, cliprect, pri );
 	}
-	if (machine().options().starblade_hlr() || machine().options().starblade_hlr_preview())
+	if (machine().options().starblade_hlr() || machine().options().starblade_hlr_preview() ||
+        (std::string_view(machine().system().name) == "starblad" && (machine().options().vector_enable() || machine().options().vector_preview())))
 	{
 		const bool planet_outline = machine().options().bool_value("starblade_hlr_planet_outline");
 		auto segments = m_namcos21_3d->visible_hlr_segments(planet_outline);
@@ -458,10 +460,13 @@ uint32_t namcos21_c67_state::screen_update(screen_device &screen, bitmap_ind16 &
 		segments.resize(std::min(segments.size(),namcos21_hlr::max_segments-hud.size()));
 		segments.insert(segments.end(),hud.begin(),hud.end());
 #endif
-		const bool preview = machine().options().starblade_hlr_preview();
+		const bool preview = machine().options().starblade_hlr_preview() ||
+            (std::string_view(machine().system().name) == "starblad" && machine().options().vector_preview());
 		uint16_t preview_white = 0;
 		if (preview)
 		{
+            screen.container().empty();
+            screen.container().add_rect(0, 0, 1, 1, rgb_t::black(), PRIMFLAG_BLENDMODE(BLENDMODE_NONE));
 			bitmap.fill(0xff, cliprect);
 			if (!machine().options().vector_rgb())
 			{
@@ -489,6 +494,11 @@ uint32_t namcos21_c67_state::screen_update(screen_device &screen, bitmap_ind16 &
 		{
 			if (preview)
 			{
+                const auto &area = screen.visible_area();
+                const rgb_t ink = machine().options().vector_rgb() ? m_palette->pen_color(s.pen) : rgb_t::white();
+                screen.container().add_line(float((s.a.x-area.left())/(area.width()-1)), float((s.a.y-area.top())/(area.height()-1)),
+                    float((s.b.x-area.left())/(area.width()-1)), float((s.b.y-area.top())/(area.height()-1)),
+                    1.0f/1080.0f, ink, PRIMFLAG_ANTIALIAS(1) | PRIMFLAG_BLENDMODE(BLENDMODE_ALPHA));
 				const int steps = std::max(1, int(std::ceil(std::max(std::abs(s.b.x-s.a.x), std::abs(s.b.y-s.a.y)))));
 				for (int i = 0; i <= steps; ++i)
 				{
@@ -939,6 +949,7 @@ void namcos21_c67_state::namcos21(machine_config &config)
 	// TODO: basic parameters to get 60.606060 Hz, x2 is for interlace
 	m_screen->set_raw(49.152_MHz_XTAL / 4 * 2, 768, 0, 496, 264*2, 0, 480);
 	m_screen->set_screen_update(FUNC(namcos21_c67_state::screen_update));
+	if (config.options().starblade_hlr_preview() || (std::string_view(config.gamedrv().name) == "starblad" && config.options().vector_preview())) m_screen->set_video_attributes(VIDEO_SELF_RENDER);
 	m_screen->set_palette(m_palette);
 
 	NAMCOS21_3D(config, m_namcos21_3d, 0);
@@ -981,9 +992,9 @@ void namcos21_c67_state::starblad(machine_config &config)
 {
 	namcos21(config);
 	m_namcos21_dsp_c67->set_gametype(namcos21_dsp_c67_device::NAMCOS21_STARBLADE);
-	m_namcos21_3d->set_hlr_enabled(config.options().starblade_hlr() || config.options().starblade_hlr_preview());
+	m_namcos21_3d->set_hlr_enabled(config.options().starblade_hlr() || config.options().starblade_hlr_preview() || config.options().vector_enable() || config.options().vector_preview());
 #ifdef VECTRX2020_MAME
-	if (config.options().starblade_hlr())
+	if (config.options().starblade_hlr() || config.options().vector_enable())
 		VECTRX2020(config, "starblade_vectors");
 #endif
 }

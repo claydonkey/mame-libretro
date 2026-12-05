@@ -332,7 +332,12 @@ Notes:
 ****************************************************************************/
 
 #include "emu.h"
+#include "render.h"
 #include "harddriv.h"
+#include "emuopts.h"
+#ifdef VECTRX2020_MAME
+#include "video/vectrx2020.h"
+#endif
 
 #include "machine/timer.h"
 #include "machine/watchdog.h"
@@ -1843,6 +1848,13 @@ void racedrivc_panorama_side_board_device_state::device_add_mconfig(machine_conf
 
 /* Stun Runner */
 
+void stunrun_board_device_state::device_stop()
+{
+    if (m_preview_texture) machine().render().texture_free(m_preview_texture);
+    m_preview_texture = nullptr;
+    harddriv_state::device_stop();
+}
+
 void stunrun_board_device_state::device_start()
 {
 	init_stunrun();
@@ -1859,6 +1871,15 @@ stunrun_board_device_state::stunrun_board_device_state(const machine_config &mco
 void stunrun_board_device_state::device_add_mconfig(machine_config &config)
 {
 	multisync_nomsp(config);
+    if (std::string(config.gamedrv().name) == "stunrun" && config.options().stunrun_line_preview()) {
+        m_screen->set_video_attributes(VIDEO_UPDATE_BEFORE_VBLANK | VIDEO_SELF_RENDER);
+        m_screen->set_screen_update(FUNC(stunrun_board_device_state::preview_screen_update));
+    }
+#ifdef VECTRX2020_MAME
+    if (std::string(config.gamedrv().name) == "stunrun" && config.options().stunrun_vector_output() &&
+        !*config.options().value("stunrun_vector_dump"))
+        VECTRX2020(config, "stunrun_vectors", 0);
+#endif
 
 	/* basic machine hardware */        /* multisync board without MSP */
 	m_gsp->set_pixel_clock(5000000);

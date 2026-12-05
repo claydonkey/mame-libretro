@@ -650,6 +650,28 @@ void vectrx2020_device::set_output_mode(const char* value)
 	machine().config().options().set_value("vector_output", value, OPTION_PRIORITY_CMDLINE);
 }
 
+void vectrx2020_device::set_smoothness(int value)
+{
+	// Zero means keep the device value, as it does at game startup.
+	if (value < 1 || value > 100 || m_st.settings.brightness == value)
+		return;
+	m_st.settings.brightness = static_cast<uint8_t>(value);
+	set_dvg_settings();
+	machine().config().options().set_value("vector_brightness", value, OPTION_PRIORITY_CMDLINE);
+}
+
+void vectrx2020_device::set_auto_dac_period(int value)
+{
+	if (value <= 0 || value > 1000)
+		return;
+	value = std::max(value, 20); // Match the firmware's nonzero minimum.
+	if (m_st.settings.auto_dac_period == value)
+		return;
+	m_st.settings.auto_dac_period = static_cast<uint16_t>(value);
+	set_dvg_settings();
+	machine().config().options().set_value("vector_auto_dac_period", value, OPTION_PRIORITY_CMDLINE);
+}
+
 void vectrx2020_device::set_render_mode(bool bresenham)
 {
 	if (m_st.settings.bresenham == bresenham)
@@ -1345,6 +1367,20 @@ void vectrx2020_device::end_segment_frame()
 	}
 	if ((m_segment_frames++ % 120) == 0)
 		osd_printf_verbose("Starblade HLR output: %u points, driver submission %s (%lld ms), deduplicate=%u removed=%u merge_overlaps=%u trimmed=%u\n", m_segment_points, sent ? "accepted" : "FAILED", static_cast<long long>(send_ms), unsigned(m_deduplicate_segment_frame), m_segment_duplicates_removed, unsigned(m_merge_segment_overlaps), m_segment_overlaps_trimmed);
+}
+
+// Explicit normalized endpoints preserve the full 12-bit range. This path
+// does not use AddPoint's legacy /4096 scaling or Starblade's segment state.
+void vectrx2020_device::submit_normalized_frame(const dvg_pnt *points, size_t count)
+{
+    if (!m_segment_ready || count < 2 || count > 8194) return;
+    // Submit the current scanout directly; no separate wall-clock frame cap.
+    const auto started = std::chrono::steady_clock::now();
+    const bool sent = m_vector_device->SendPoints(points, count);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-started).count();
+    if (ms >= 100) osd_printf_warning("S.T.U.N. Runner: driver submission blocked for %lld ms\n", static_cast<long long>(ms));
+    if (!sent && !m_segment_warning) { osd_printf_error("S.T.U.N. Runner: frame submission failed\n"); m_segment_warning=true; }
+    if ((m_segment_frames++ % 120) == 0) osd_printf_verbose("S.T.U.N. Runner output: %u points, %s, %lld ms\n", unsigned(count), sent ? "accepted" : "FAILED", static_cast<long long>(ms));
 }
 
 bool vectrx2020_device::send_vectors() {

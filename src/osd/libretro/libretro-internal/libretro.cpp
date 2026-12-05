@@ -37,7 +37,7 @@ bool first_run = true;
 bool audio_ready = false;
 bool retro_load_ok = false;
 bool libretro_supports_bitmasks = false;
-static bool libretro_supports_option_categories = false;
+[[maybe_unused]] static bool libretro_supports_option_categories = false;
 bool libretro_supports_ff_override = false;
 bool libretro_ff_enabled = false;
 
@@ -314,7 +314,7 @@ void retro_set_environment(retro_environment_t cb)
 {
 	environ_cb = cb;
 
-	// âœ… Register V2 options (US English only)
+	// ✅ Register V2 options (US English only)
 	environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, &options_us);
 
 	retro_set_inputs();
@@ -715,6 +715,46 @@ static void check_variables(void)
 		vectrx2020_controls[sizeof(vectrx2020_controls) - 1] = '\0';
 	}
 
+	var.key = CORE_NAME "_vectrx2020_vector_enable";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_vector_enable = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_vector_preview";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_vector_preview = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_starblade_hlr";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_starblade_hlr = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_starblade_preview";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_starblade_preview = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_stunrun_preview";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_stunrun_preview = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_starblade_outline";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_starblade_outline = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_starblade_dedup";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_starblade_dedup = !strcmp(var.value, "enabled");
+
+	var.key = CORE_NAME "_vectrx2020_starblade_merge";
+	var.value = NULL;
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+		vectrx2020_starblade_merge = !strcmp(var.value, "enabled");
+
 	// Vectrx2020 live settings need the running machine and its device
 	auto* mgr = mame_machine_manager::instance();
 	if (!mgr || !mgr->machine())
@@ -758,6 +798,8 @@ static void check_variables(void)
     }
 	vect->begin_settings_update();
 	UPDATE_STRING_SETTING("_vectrx2020_output", set_output_mode)
+	UPDATE_INT_SETTING("_vectrx2020_smoothness", set_smoothness, int)
+	UPDATE_INT_SETTING("_vectrx2020_auto_dac_period", set_auto_dac_period, int)
 	UPDATE_INT_SETTING("_vectrx2020_dac_period", set_dac_period, int)
 	UPDATE_INT_SETTING("_vectrx2020_dwell", set_dwell, int)
 	UPDATE_INT_SETTING("_vectrx2020_compression", set_compression, m_compression_level_t)
