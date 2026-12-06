@@ -337,6 +337,7 @@ Notes:
 #include "emuopts.h"
 #ifdef VECTRX2020_MAME
 #include "video/vectrx2020.h"
+#include "video/vectrx_beam_capture.h"
 #endif
 
 #include "machine/timer.h"
@@ -1697,7 +1698,7 @@ void harddriv_board_device_state::device_add_mconfig(machine_config &config)
         m_screen->set_screen_update(FUNC(harddriv_state::preview_screen_update));
     }
 #ifdef VECTRX2020_MAME
-    if (std::string_view(config.gamedrv().name)=="harddriv" && config.options().vector_enable() &&
+    if (std::string_view(config.gamedrv().name)=="harddriv" && (config.options().vector_enable() || vectrx_beam_capture::available()) &&
         !*config.options().atari_vector_dump())
         VECTRX2020(config,"atari_vectors",0);
 #endif
@@ -1886,7 +1887,7 @@ void stunrun_board_device_state::device_add_mconfig(machine_config &config)
         m_screen->set_screen_update(FUNC(harddriv_state::preview_screen_update));
     }
 #ifdef VECTRX2020_MAME
-    if (std::string(config.gamedrv().name) == "stunrun" && config.options().stunrun_vector_output() &&
+    if (std::string(config.gamedrv().name) == "stunrun" && (config.options().stunrun_vector_output() || vectrx_beam_capture::available()) &&
         !*config.options().atari_vector_dump())
         VECTRX2020(config, "stunrun_vectors", 0);
 #endif

@@ -13,6 +13,7 @@
 #include "harddriv.h"
 #include "stunrun_output.h"
 #include "harddriv_instruments.h"
+#include "video/vectrx_beam_capture.h"
 #ifdef VECTRX2020_MAME
 #include "video/vectrx2020.h"
 #endif
@@ -58,7 +59,7 @@ void harddriv_state::init_video()
 {
     m_atari_harddriv = type()==HARDDRIV_BOARD && std::string_view(machine().system().name)=="harddriv";
     if ((m_atari_harddriv || (type()==STUNRUN_BOARD && std::string_view(machine().system().name)=="stunrun")) &&
-        (machine().options().stunrun_line_preview() || machine().options().stunrun_vector_output() || *machine().options().atari_vector_dump()))
+        (machine().options().stunrun_line_preview() || machine().options().stunrun_vector_output() || *machine().options().atari_vector_dump() || vectrx_beam_capture::available()))
 	{
 		m_atari_preview = std::make_unique<stunrun_preview::capture>(true, m_atari_harddriv ? atari_gsp::harddriv_layout() : atari_gsp::layout{});
         if(m_atari_harddriv) {

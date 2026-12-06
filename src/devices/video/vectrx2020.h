@@ -181,7 +181,7 @@ private:
 	vectrx_segment_stats::overlap_filter m_segment_overlap_filter;
 	std::vector<vectrx_segment_stats::segment> m_segment_measurements;
 	std::chrono::steady_clock::time_point m_next_segment_frame{};
-	std::unique_ptr<vectrx2020::WindowsDeviceHandler> m_vector_device;
+	std::unique_ptr<vectrx2020::IDeviceHandler> m_vector_device;
 
 	// ---- Libretro: batched settings, applied off the frame thread ----
 	// Declared after m_vector_device so it is destroyed, and its thread joined, first.

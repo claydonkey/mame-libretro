@@ -894,8 +894,12 @@ static void fallback_log(enum retro_log_level level, const char* fmt, ...)
 void retro_init(void)
 {
 	vectrx_beam_capture::interface_v1 beam{1, 5 * sizeof(float), nullptr};
+	vectrx_beam_capture::interface_v2 drawing{2, 5 * sizeof(float), sizeof(vectrx_beam_capture::settings_v2), 0, nullptr};
+	vectrx_beam_capture::observer_v2 = nullptr;
 	vectrx_beam_capture::observer = nullptr;
-	if (environ_cb(vectrx_beam_capture::environment_command, &beam) && beam.version == 1 && beam.point_size == 20)
+	if (environ_cb(0x56580002, &drawing) && drawing.version == 2 && drawing.point_size == 20 && drawing.settings_size == sizeof(vectrx_beam_capture::settings_v2))
+		vectrx_beam_capture::observer_v2 = drawing.frame;
+	else if (environ_cb(vectrx_beam_capture::environment_command, &beam) && beam.version == 1 && beam.point_size == 20)
 		vectrx_beam_capture::observer = beam.frame;
 	const char* system_dir = NULL;
 	const char* content_dir = NULL;
@@ -1009,6 +1013,7 @@ void retro_deinit(void)
 	if (retro_load_ok)
 		retro_finish();
 	vectrx_beam_capture::observer = nullptr;
+	vectrx_beam_capture::observer_v2 = nullptr;
 }
 
 void retro_reset(void)

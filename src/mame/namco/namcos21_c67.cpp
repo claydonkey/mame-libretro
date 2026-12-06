@@ -255,6 +255,7 @@ Namco System 21 Video Hardware
 #include "screen.h"
 #include "emupal.h"
 #include "emuopts.h"
+#include "video/vectrx_beam_capture.h"
 #ifdef VECTRX2020_MAME
 #include "video/vectrx2020.h"
 #include "hershey_simplex.h"
@@ -398,7 +399,7 @@ uint32_t namcos21_c67_state::screen_update(screen_device &screen, bitmap_ind16 &
 		m_c355spr->draw(screen, bitmap, cliprect, pri );
 	}
 	if (machine().options().starblade_hlr() || machine().options().starblade_hlr_preview() ||
-        (std::string_view(machine().system().name) == "starblad" && (machine().options().vector_enable() || machine().options().vector_preview())))
+        (std::string_view(machine().system().name) == "starblad" && (machine().options().vector_enable() || machine().options().vector_preview() || vectrx_beam_capture::available())))
 	{
 		const bool planet_outline = machine().options().bool_value("starblade_hlr_planet_outline");
 		auto segments = m_namcos21_3d->visible_hlr_segments(planet_outline);
@@ -992,9 +993,9 @@ void namcos21_c67_state::starblad(machine_config &config)
 {
 	namcos21(config);
 	m_namcos21_dsp_c67->set_gametype(namcos21_dsp_c67_device::NAMCOS21_STARBLADE);
-	m_namcos21_3d->set_hlr_enabled(config.options().starblade_hlr() || config.options().starblade_hlr_preview() || config.options().vector_enable() || config.options().vector_preview());
+	m_namcos21_3d->set_hlr_enabled(config.options().starblade_hlr() || config.options().starblade_hlr_preview() || config.options().vector_enable() || config.options().vector_preview() || vectrx_beam_capture::available());
 #ifdef VECTRX2020_MAME
-	if (config.options().starblade_hlr() || config.options().vector_enable())
+	if (config.options().starblade_hlr() || config.options().vector_enable() || vectrx_beam_capture::available())
 		VECTRX2020(config, "starblade_vectors");
 #endif
 }

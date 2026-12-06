@@ -29,25 +29,90 @@ using namespace std::this_thread; // sleep_for, sleep_until
 using namespace std::chrono_literals; // ns, us, ms, s, h, etc.
 
 namespace {
+struct capture_context {
+    const m_st_t *state = nullptr;
+    m_settings_t effective{};
+    void publish(const dvg_pnt *points, size_t count, bool sent) {
+        if (!state || !vectrx_beam_capture::observer_v2) return;
+        const auto &s = state->settings;
+        auto old = effective;
+        effective = s;
+        if (!int(s.auto_spacing)) effective.auto_spacing = old.auto_spacing;
+        if (!int(s.output_mode)) effective.output_mode = old.output_mode;
+        if (!s.auto_dac_period) effective.auto_dac_period = old.auto_dac_period;
+        if (!s.brightness) effective.brightness = old.brightness;
+        if (!s.move_slew_per_ms) effective.move_slew_per_ms = old.move_slew_per_ms;
+        if (s.move_slew_per_ms == 1) effective.move_slew_per_ms = 0;
+        if (!s.move_settle_us) effective.move_settle_us = old.move_settle_us;
+        const auto &e = effective;
+        vectrx_beam_capture::settings_v2 settings{e.dac_period,e.draw_steps,e.dwell,int(e.output_mode),int(e.rgb),int(e.auto_spacing),
+            e.auto_dac_period,e.brightness,int32_t(e.move_slew_per_ms),e.move_settle_us,e.scalex,e.scaley,
+            e.x_offset,e.y_offset,int(e.orientation),int(e.bresenham),int(e.grey_dither),int(e.draw_jumps),int32_t(e.ui_flags)};
+        vectrx_beam_capture::submit_v2(points,count,settings,sent);
+    }
+};
 // Observe every submission overload, including the native vector accumulator.
 // This is local to MAME: the shared handler's ABI and output remain unchanged.
 class observed_handler : public vectrx2020::WindowsDeviceHandler {
 public:
     using WindowsDeviceHandler::WindowsDeviceHandler;
-    bool capture_only = false;
+    capture_context capture;
     bool SendPoints(const dvg_pnt *points, size_t count) override {
         static_assert(sizeof(dvg_pnt) == 5 * sizeof(float));
         vectrx_beam_capture::submit(points, count);
-        return capture_only || WindowsDeviceHandler::SendPoints(points, count);
+        const bool sent = WindowsDeviceHandler::SendPoints(points, count);
+        capture.publish(points,count,sent); return sent;
     }
     bool SendPoints(const dvg_points &points) override {
-        return SendPoints(points.data(), points.size());
+        vectrx_beam_capture::submit(points.data(), points.size());
+        const bool sent = WindowsDeviceHandler::SendPoints(points);
+        capture.publish(points.data(),points.size(),sent); return sent;
     }
     bool SendPoints() override {
         const bool sent = SendPoints(m_points.data(), m_points.size());
         m_points.clear();
         return sent;
     }
+};
+
+// An offline observer must not construct WindowsDeviceHandler: its constructor
+// opens the installed driver even before Connect is called.
+class offline_handler : public vectrx2020::IDeviceHandler {
+public:
+    capture_context capture;
+    bool IsInitialized() const override { return true; }
+    bool IsDeviceConnected() const override { return false; }
+    bool HasPoints() const override { return !m_points.empty(); }
+    void AddPoint(int x, int y, v_rgb_t color) override {
+        const float lit = m_points.empty() ? 0.0f : 1.0f;
+        m_points.push_back({{std::clamp(x,0,4095)/4096.0f, std::clamp(y,0,4095)/4096.0f},
+            {lit*color.r()/255.0f, lit*color.g()/255.0f, lit*color.b()/255.0f}});
+    }
+    bool SendPoints(const dvg_pnt *points, size_t count) override {
+        vectrx_beam_capture::submit(points,count); capture.publish(points,count,false); return true;
+    }
+    bool SendPoints(const dvg_points &points) override { return SendPoints(points.data(),points.size()); }
+    bool SendPoints() override { SendPoints(m_points); m_points.clear(); return true; }
+    bool Connect(const std::string &) override { return false; }
+    bool Disconnect() override { return true; }
+    bool SendProtocol() override { return false; }
+    bool StoreDvgSettings() override { return false; }
+    bool ReceiveDvgSettings(m_st_t &) override { return false; }
+    bool ReceiveDvgSettingsOnly(m_settings_t &) override { return false; }
+    bool SendDvgSettings(const m_st_t &) override { return false; }
+    bool SendDvgSettingsOnly(const m_settings_t &) override { return false; }
+    bool SendLocalInfo() override { return false; }
+    bool SendClientInfo(char *, size_t) override { return false; }
+    bool SendDateTime(int64_t) override { return false; }
+    bool GetDvgInfo(const std::string &, std::string &) override { return false; }
+    std::string GetHostName() override { return {}; }
+    bool SendExit() override { return true; }
+    bool SendToggleOSD() override { return false; }
+    bool BroadcastForDevices(std::vector<std::string> &) override { return false; }
+    bool BroadcastForDevices(ProgressCallback) override { return false; }
+    bool DrawString(const char *, dvg_pnt **, size_t *, uint16_t, uint16_t, uint16_t, color_t, m_font_t) override { return false; }
+    bool DrawNoDrawString(const char *, dvg_pnt **, size_t *, uint16_t, uint16_t, uint16_t, color_t, m_font_t) override { return false; }
+    bool ReceiveControllerState(controller_state_t &) override { return false; }
 };
 }
 using namespace util;
@@ -374,14 +439,19 @@ void vectrx2020_device::device_start() {
 			[](const char* msg) { fprintf(stderr, "[DVG ERR] %s\n", msg); }
 		);
 
-		auto observed = std::make_unique<observed_handler>(stdoutCb, stderrCb);
 		const char *requested_host = machine().config().options().vector_host();
 		const bool polygon = std::string_view(tag()).find("vectors") != std::string_view::npos;
 		m_capture_only = vectrx_beam_capture::available() &&
 			((requested_host && std::string_view(requested_host) == "127.0.0.1") ||
 			 (polygon && !machine().options().vector_enable()));
-		observed->capture_only = m_capture_only;
-		m_vector_device = std::move(observed);
+		capture_context *capture = nullptr;
+		if (m_capture_only) {
+			auto handler = std::make_unique<offline_handler>(); capture = &handler->capture;
+			m_vector_device = std::move(handler);
+		} else {
+			auto handler = std::make_unique<observed_handler>(stdoutCb, stderrCb); capture = &handler->capture;
+			m_vector_device = std::move(handler);
+		}
 
 		if (!m_vector_device->IsInitialized()) {
 			std::cerr << "Device handler failed to initialize." << std::endl;
@@ -418,6 +488,20 @@ void vectrx2020_device::device_start() {
 			std::cerr << "Failed to initialize DVG settings." << std::endl;
 			return;
 		}
+		if (m_capture_only) {
+			// No monitor metadata offline; retain game orientation and artwork.
+			const auto flags = machine().config().gamedrv().flags;
+			m_swap_xy = bool(flags & machine_flags::SWAP_XY);
+			m_flip_x = bool(flags & machine_flags::FLIP_X);
+			m_flip_y = bool(flags & machine_flags::FLIP_Y);
+			for (int i = 0; s_games[i].name; ++i)
+				if (!strcmp(machine().system().name, s_games[i].name)) {
+					m_artwork = s_games[i].artwork; m_bw_game = s_games[i].bw_game; break;
+				}
+		}
+		// Seed observation with settings already read by normal initialization.
+		// Retain those effective values when subsequent options mean "keep".
+		*capture = capture_context{&m_st,m_st.settings};
 
 		// Load settings from MAME config directly into m_st.settings
 		m_st.settings.dwell = machine().config().options().vector_dwell();
